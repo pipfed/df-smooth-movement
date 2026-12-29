@@ -95,6 +95,14 @@ jobs:
           # An unrelated DFHack plugin (logistics) can fail to link on the runner; only our DLL matters.
           (cd dfhack/build && ./build-win64-from-linux.sh) || echo "full build reported errors; checking for our DLL"
           dll=$(find dfhack/build -name smooth-movement-adv.plug.dll | head -1)
+          if [ -z "$dll" ]; then
+            # Ninja stops at the first failure (an unrelated plugin), before our DLL is linked.
+            # Build just our target, which also retries a flaky compile.
+            for d in $(find dfhack/build -name build.ninja -not -path "*/linux/*" -exec dirname {} \;); do
+              ninja -C "$d" -k 0 smooth-movement-adv || true
+            done
+            dll=$(find dfhack/build -name smooth-movement-adv.plug.dll | head -1)
+          fi
           test -n "$dll" || { echo "our DLL was not built"; exit 1; }
           echo "found $dll"
 
