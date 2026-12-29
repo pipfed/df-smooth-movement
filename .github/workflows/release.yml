@@ -26,7 +26,7 @@ jobs:
         id: dfhack
         env:
           # EDIT THIS LINE: it must be exactly the version `dfhack-version` prints in your game.
-          DFHACK_VERSION: "53.17-r1"
+          DFHACK_VERSION: "53.18-r1"
         run: echo "tag=$DFHACK_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux build dependencies
@@ -64,6 +64,23 @@ jobs:
           cp -r dfhack/plugins/smooth-movement diag/builtin-smooth-movement || true
           echo "=== first errors ==="; cat diag/first-errors.txt
           ls -la diag
+
+      - name: Copy renderer and enabler headers (always)
+        if: always()
+        run: |
+          mkdir -p hdr
+          for f in renderer_2d_base.h renderer.h renderer_2d.h enabler.h graphic.h; do
+            find dfhack -name "$f" -path "*df*" -exec cp {} hdr/ \; || true
+          done
+          ls -la hdr || true
+
+      - name: Save headers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: df-headers
+          path: hdr/
+          if-no-files-found: ignore
 
       - name: Save diagnostics
         if: failure()
